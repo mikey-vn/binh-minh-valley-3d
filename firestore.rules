@@ -1,0 +1,149 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// 1. Collection playerSaves (ID: {userId} == Firebase Auth UID):
+//    Private per-player life-simulation progress document.
+//    Fields (all required): ownerId (string, immutable, == userId), displayName (string, 1..80),
+//    day (int, 1..100000), hour (number, 0..24), weather (string enum: clear|cloudy|rain|mist),
+//    money (number, -10000000..10000000000), totalEarned (number, 0..10000000000),
+//    homeTier (int, 1..3), carColor (string, #rrggbb), shirtColor (string, #rrggbb),
+//    stateJson (string, 2..16000), updatedAt (string, 10..40).
+// 2. Collection residents (ID: {userId} == Firebase Auth UID):
+//    PII-free resident leaderboard profile visible to signed-in players.
+//    Fields (all required): ownerId (string, immutable, == userId), displayName (string, 1..60),
+//    careerLevel (int, 1..99), netWorth (number, 0..10000000000), day (int, 1..100000),
+//    homeTier (int, 1..3), carColor (string, #rrggbb), updatedAt (string, 10..40).
+// 3. Collection guestbook (ID: auto-generated {entryId}):
+//    Town guestbook messages readable by signed-in players, writable/deletable only by author.
+//    Fields (all required): ownerId (string, immutable, == request.auth.uid), authorName (string, 1..60),
+//    message (string, 1..240), mood (string enum: tuyet_voi|thu_thai|cham_chi|lang_man),
+//    day (int, 1..100000), createdAt (string, immutable, 10..40).
+//
+// Access Matrix:
+// - playerSaves/{userId}: get/delete -> owner only; list -> denied; create/update -> owner only + schema/immutable checks.
+// - residents/{userId}: get/list -> any authenticated user (PII-free); create/update/delete -> owner only + schema/immutable checks.
+// - guestbook/{entryId}: get/list -> any authenticated user; create -> authenticated with ownerId == auth.uid + schema;
+//   update -> owner only + immutable ownerId/createdAt + schema; delete -> owner only.
+// - All other paths: denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isHexColor(val) {
+      return val is string && val.size() == 7 && val.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isIsoString(val) {
+      return val is string && val.size() >= 10 && val.size() <= 40;
+    }
+
+    function isValidPlayerSave(data) {
+      return data.keys().hasAll([
+          'ownerId', 'displayName', 'day', 'hour', 'weather', 'money',
+          'totalEarned', 'homeTier', 'carColor', 'shirtColor', 'stateJson', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'day', 'hour', 'weather', 'money',
+          'totalEarned', 'homeTier', 'carColor', 'shirtColor', 'stateJson', 'updatedAt'
+        ])
+        && isNonEmptyString(data.ownerId, 128)
+        && isNonEmptyString(data.displayName, 80)
+        && data.day is int && data.day >= 1 && data.day <= 100000
+        && data.hour is number && data.hour >= 0 && data.hour <= 24
+        && data.weather in ['clear', 'cloudy', 'rain', 'mist']
+        && data.money is number && data.money >= -10000000 && data.money <= 10000000000
+        && data.totalEarned is number && data.totalEarned >= 0 && data.totalEarned <= 10000000000
+        && data.homeTier is int && data.homeTier >= 1 && data.homeTier <= 3
+        && isHexColor(data.carColor)
+        && isHexColor(data.shirtColor)
+        && data.stateJson is string && data.stateJson.size() >= 2 && data.stateJson.size() <= 16000
+        && isIsoString(data.updatedAt);
+    }
+
+    function isValidResident(data) {
+      return data.keys().hasAll([
+          'ownerId', 'displayName', 'careerLevel', 'netWorth', 'day', 'homeTier', 'carColor', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'careerLevel', 'netWorth', 'day', 'homeTier', 'carColor', 'updatedAt'
+        ])
+        && isNonEmptyString(data.ownerId, 128)
+        && isNonEmptyString(data.displayName, 60)
+        && data.careerLevel is int && data.careerLevel >= 1 && data.careerLevel <= 99
+        && data.netWorth is number && data.netWorth >= 0 && data.netWorth <= 10000000000
+        && data.day is int && data.day >= 1 && data.day <= 100000
+        && data.homeTier is int && data.homeTier >= 1 && data.homeTier <= 3
+        && isHexColor(data.carColor)
+        && isIsoString(data.updatedAt);
+    }
+
+    function isValidGuestbookEntry(data) {
+      return data.keys().hasAll([
+          'ownerId', 'authorName', 'message', 'mood', 'day', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'authorName', 'message', 'mood', 'day', 'createdAt'
+        ])
+        && isNonEmptyString(data.ownerId, 128)
+        && isNonEmptyString(data.authorName, 60)
+        && isNonEmptyString(data.message, 240)
+        && data.mood in ['tuyet_voi', 'thu_thai', 'cham_chi', 'lang_man']
+        && data.day is int && data.day >= 1 && data.day <= 100000
+        && isIsoString(data.createdAt);
+    }
+
+    match /playerSaves/{userId} {
+      allow get, delete: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && request.resource.data.ownerId == userId
+        && isValidPlayerSave(request.resource.data);
+      allow update: if isOwner(userId)
+        && areImmutableFieldsUnchanged(['ownerId'])
+        && isValidPlayerSave(request.resource.data);
+    }
+
+    match /residents/{userId} {
+      allow get, list: if isAuthenticated();
+      allow create: if isOwner(userId)
+        && request.resource.data.ownerId == userId
+        && isValidResident(request.resource.data);
+      allow update: if isOwner(userId)
+        && areImmutableFieldsUnchanged(['ownerId'])
+        && isValidResident(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    match /guestbook/{entryId} {
+      allow get, list: if isAuthenticated();
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidGuestbookEntry(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && isValidGuestbookEntry(request.resource.data);
+      allow delete: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,191 @@
+{
+  "entities": {
+    "PlayerSave": {
+      "title": "Hồ Sơ Cuộc Sống Cá Nhân",
+      "description": "Tiến trình mô phỏng cuộc sống cá nhân được lưu riêng cho từng người chơi.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID của chủ sở hữu hồ sơ.",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Tên hiển thị của cư dân.",
+          "maxLength": 80
+        },
+        "day": {
+          "type": "integer",
+          "description": "Ngày hiện tại trong thung lũng."
+        },
+        "hour": {
+          "type": "number",
+          "description": "Giờ trong ngày (0..24)."
+        },
+        "weather": {
+          "type": "string",
+          "description": "Trạng thái thời tiết (clear, cloudy, rain, mist).",
+          "maxLength": 20
+        },
+        "money": {
+          "type": "number",
+          "description": "Số dư tiền mặt (VNĐ)."
+        },
+        "totalEarned": {
+          "type": "number",
+          "description": "Tổng thu nhập tích lũy."
+        },
+        "homeTier": {
+          "type": "integer",
+          "description": "Cấp độ nâng cấp nhà (1..3)."
+        },
+        "carColor": {
+          "type": "string",
+          "description": "Mã màu sơn xe hiện tại (#rrggbb).",
+          "maxLength": 16
+        },
+        "shirtColor": {
+          "type": "string",
+          "description": "Mã màu trang phục nhân vật (#rrggbb).",
+          "maxLength": 16
+        },
+        "stateJson": {
+          "type": "string",
+          "description": "Chuỗi JSON lưu đầy đủ nhu cầu, kỹ năng, túi đồ, nông trại, vị trí.",
+          "maxLength": 16000
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Thời điểm đồng bộ gần nhất (ISO-8601).",
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "day",
+        "hour",
+        "weather",
+        "money",
+        "totalEarned",
+        "homeTier",
+        "carColor",
+        "shirtColor",
+        "stateJson",
+        "updatedAt"
+      ]
+    },
+    "ResidentProfile": {
+      "title": "Hồ Sơ Cư Dân Công Khai",
+      "description": "Thông tin công khai trên Bảng Xếp Hạng Thị Trấn Bình Minh.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID của cư dân.",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Tên cư dân hiển thị trên bảng xếp hạng.",
+          "maxLength": 60
+        },
+        "careerLevel": {
+          "type": "integer",
+          "description": "Cấp bậc sự nghiệp (1..99)."
+        },
+        "netWorth": {
+          "type": "number",
+          "description": "Tổng tài sản ước tính (VNĐ)."
+        },
+        "day": {
+          "type": "integer",
+          "description": "Số ngày đã sinh sống tại thung lũng."
+        },
+        "homeTier": {
+          "type": "integer",
+          "description": "Cấp biệt thự đang sở hữu (1..3)."
+        },
+        "carColor": {
+          "type": "string",
+          "description": "Màu xe đặc trưng của cư dân.",
+          "maxLength": 16
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Thời điểm cập nhật gần nhất (ISO-8601).",
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "careerLevel",
+        "netWorth",
+        "day",
+        "homeTier",
+        "carColor",
+        "updatedAt"
+      ]
+    },
+    "GuestbookEntry": {
+      "title": "Sổ Lưu Bút Thị Trấn",
+      "description": "Lời nhắn, nhật ký cuộc sống của cư dân và du khách tại Bình Minh Valley.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID của tác giả.",
+          "maxLength": 128
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Tên người viết lời nhắn.",
+          "maxLength": 60
+        },
+        "message": {
+          "type": "string",
+          "description": "Nội dung lời nhắn trong sổ lưu bút.",
+          "maxLength": 240
+        },
+        "mood": {
+          "type": "string",
+          "description": "Tâm trạng gắn kèm (tuyet_voi, thu_thai, cham_chi, lang_man).",
+          "maxLength": 24
+        },
+        "day": {
+          "type": "integer",
+          "description": "Ngày sinh sống tại thời điểm viết."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Thời điểm đăng (ISO-8601).",
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "ownerId",
+        "authorName",
+        "message",
+        "mood",
+        "day",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/playerSaves/{userId}": {
+      "schema": "PlayerSave",
+      "description": "Lưu trữ tiến trình game riêng tư của từng người chơi theo UID."
+    },
+    "/residents/{userId}": {
+      "schema": "ResidentProfile",
+      "description": "Hồ sơ cư dân công khai hiển thị trên Bảng Xếp Hạng Thị Trấn."
+    },
+    "/guestbook/{entryId}": {
+      "schema": "GuestbookEntry",
+      "description": "Sổ lưu bút công khai của cư dân thung lũng Bình Minh."
+    }
+  }
+}

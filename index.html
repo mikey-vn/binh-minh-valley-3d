@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bình Minh Valley 3D — Thế Giới Cuộc Sống Thực</title>
+  <meta name="description" content="Trò chơi mô phỏng cuộc sống thực 3D giữa thung lũng ven hồ thanh bình: làm việc, nấu ăn, trồng trọt, câu cá, lái xe, nâng cấp biệt thự và kết nối cộng đồng cư dân." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='30' fill='%23162b3a'/><circle cx='32' cy='25' r='11' fill='%23f5c872'/><path d='M4 45 Q22 30 36 40 T60 40 L60 64 L4 64 Z' fill='%232e6e49'/></svg>" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <div id="cinematic-vignette"></div>
+  <div id="crosshair"></div>
+  <div id="toast-stack" aria-live="polite"></div>
+
+  <!-- Cinematic Title Overlay over Live 3D Orbiting Valley -->
+  <div id="title-screen">
+    <div class="title-panel glass-luxe">
+      <div class="title-kicker">THẾ GIỚI MỞ 3D • CUỘC SỐNG THỰC</div>
+      <h1 class="title-heading">Bình Minh Valley</h1>
+      <p class="title-desc">
+        Bước vào thung lũng ven hồ sống động với ánh sáng hoàng hôn chân thực, mặt nước phản chiếu
+        và nhịp sống như đời thật: làm việc theo giờ mở cửa, nấu ăn, làm vườn, câu cá, lái xe tuân thủ
+        luật giao thông và xây dựng tổ ấm của riêng bạn.
+      </p>
+
+      <div class="title-highlights">
+        <span>🌅 Chu kỳ 24h & Thời tiết</span>
+        <span>🪞 Mặt hồ phản chiếu thực</span>
+        <span>🏡 Nâng cấp Biệt thự 3D</span>
+        <span>☁️ Lưu tiến trình & Cộng đồng</span>
+      </div>
+
+      <div class="title-actions">
+        <button id="btn-start" class="btn-gold">
+          <span>Bắt đầu cuộc sống mới</span>
+          <span class="btn-arrow">→</span>
+        </button>
+        <div class="title-secondary-row">
+          <button id="btn-title-google" class="btn-glass">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.71 2.88c2.17-2 3.71-4.95 3.71-8.7z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.71-2.88c-1.02.68-2.33 1.09-3.57 1.09-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/></svg>
+            <span id="title-google-label">Đăng nhập bằng Google</span>
+          </button>
+          <button id="btn-quality" class="btn-glass" title="Chuyển chất lượng đồ họa">
+            ✨ Đồ họa: Cao
+          </button>
+        </div>
+      </div>
+
+      <div id="auth-iframe-hint" class="iframe-hint hidden"></div>
+
+      <div class="title-controls-note">
+        <span><kbd>WASD</kbd> Di chuyển</span>
+        <span><kbd>Kéo chuột</kbd> Xoay 360°</span>
+        <span><kbd>E</kbd> Tương tác</span>
+        <span><kbd>F</kbd> Lái xe</span>
+        <span><kbd>P</kbd> Điện thoại</span>
+        <span><kbd>H</kbd> Chụp ảnh</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Refined Luxury Glassmorphism HUD -->
+  <div id="hud">
+    <!-- Top Left: Live Atmospheric Clock, Climate & Wallet -->
+    <div id="top-left">
+      <div class="status-capsule glass-hud">
+        <div class="clock-cluster">
+          <div class="sun-dial" id="hud-dial">☀️</div>
+          <div>
+            <div class="clock-readout" id="hud-time">08:15</div>
+            <div class="clock-sub" id="hud-day">Ngày 1 • Thứ Hai</div>
+          </div>
+        </div>
+        <div class="divider-v"></div>
+        <div class="climate-cluster">
+          <div class="climate-main" id="hud-weather">☀️ Nắng đẹp</div>
+          <div class="climate-sub" id="hud-temp">25°C • Gió nhẹ</div>
+        </div>
+        <div class="divider-v"></div>
+        <div class="wallet-cluster">
+          <div class="wallet-label">Tài khoản</div>
+          <div class="wallet-val" id="hud-money">500.000₫</div>
+        </div>
+      </div>
+
+      <div id="hud-quest" class="quest-pill glass-hud hidden"></div>
+      <div id="hud-waypoint" class="waypoint-pill glass-hud hidden">
+        <span id="waypoint-text">📍 Đang dẫn đường...</span>
+        <button id="btn-clear-wp" class="mini-x" title="Tắt dẫn đường">×</button>
+      </div>
+    </div>
+
+    <!-- Top Right: Action Dock & Circular Radar Minimap -->
+    <div id="top-right">
+      <div class="top-dock">
+        <button class="dock-btn glass-hud" id="btn-cloud" title="Lưu tiến trình lên đám mây">
+          <span class="dot-status" id="cloud-dot"></span>
+          <span id="cloud-label">Lưu đám mây</span>
+        </button>
+        <button class="dock-btn glass-hud" id="btn-cam" title="Đổi góc nhìn (V)">👁️ Góc 3</button>
+        <button class="dock-btn glass-hud" id="btn-atmo" title="Điều chỉnh ánh sáng & thời tiết">🌤️ Cảnh</button>
+        <button class="dock-btn glass-hud" id="btn-audio" title="Bật/Tắt âm thanh">🔊</button>
+        <button class="dock-btn glass-hud" id="btn-photo" title="Chế độ chụp ảnh (H)">📷</button>
+      </div>
+
+      <div class="radar-frame glass-hud">
+        <canvas id="minimap" width="144" height="144"></canvas>
+        <div class="compass-n">B</div>
+        <div class="radar-zone" id="hud-zone">Đại Lộ Ven Hồ</div>
+      </div>
+    </div>
+
+    <!-- Atmosphere & Photography Drawer -->
+    <div id="atmo-drawer" class="atmo-drawer glass-luxe">
+      <div class="drawer-section">
+        <div class="drawer-kicker">Ánh sáng & Khung giờ</div>
+        <div class="seg-grid">
+          <button class="seg-btn" data-settime="6.15">🌅 Bình minh</button>
+          <button class="seg-btn" data-settime="10.5">☀️ Nắng sớm</button>
+          <button class="seg-btn" data-settime="17.55">🌇 Hoàng hôn</button>
+          <button class="seg-btn" data-settime="21.5">🌙 Đêm sao</button>
+        </div>
+      </div>
+      <div class="drawer-section">
+        <div class="drawer-kicker">Thời tiết thung lũng</div>
+        <div class="seg-grid">
+          <button class="seg-btn" data-setweather="clear">☀️ Nắng đẹp</button>
+          <button class="seg-btn" data-setweather="cloudy">⛅ Nhiều mây</button>
+          <button class="seg-btn" data-setweather="rain">🌧️ Mưa rào</button>
+          <button class="seg-btn" data-setweather="mist">🌫️ Sương sớm</button>
+        </div>
+      </div>
+      <div class="drawer-section">
+        <div class="drawer-kicker">Nhịp thời gian</div>
+        <div class="seg-grid">
+          <button class="seg-btn" data-setspeed="1">1x Thực tế</button>
+          <button class="seg-btn" data-setspeed="4">4x Tua nhanh</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Left: Sleek Vitality Meters -->
+    <div id="needs-panel" class="needs-card glass-hud">
+      <div class="need-item">
+        <span class="need-icon">❤️</span>
+        <span class="need-title">Sức khỏe</span>
+        <div class="need-bar"><div class="need-fill" id="bar-health"></div></div>
+        <span class="need-num" id="val-health">100</span>
+      </div>
+      <div class="need-item">
+        <span class="need-icon">⚡</span>
+        <span class="need-title">Năng lượng</span>
+        <div class="need-bar"><div class="need-fill" id="bar-energy"></div></div>
+        <span class="need-num" id="val-energy">92</span>
+      </div>
+      <div class="need-item">
+        <span class="need-icon">🍚</span>
+        <span class="need-title">Độ no</span>
+        <div class="need-bar"><div class="need-fill" id="bar-hunger"></div></div>
+        <span class="need-num" id="val-hunger">86</span>
+      </div>
+      <div class="need-item">
+        <span class="need-icon">🌿</span>
+        <span class="need-title">Tinh thần</span>
+        <div class="need-bar"><div class="need-fill" id="bar-mood"></div></div>
+        <span class="need-num" id="val-mood">88</span>
+      </div>
+      <div class="need-item">
+        <span class="need-icon">💧</span>
+        <span class="need-title">Vệ sinh</span>
+        <div class="need-bar"><div class="need-fill" id="bar-hygiene"></div></div>
+        <span class="need-num" id="val-hygiene">95</span>
+      </div>
+    </div>
+
+    <!-- Mobile Virtual Joystick -->
+    <div id="touch-pad" class="glass-hud"><div id="touch-knob"></div></div>
+
+    <!-- Bottom Center: Contextual Interaction & Sleek Car Cluster -->
+    <div id="bottom-center">
+      <button id="interact-card" class="interact-card glass-luxe">
+        <span class="interact-key" id="interact-key">E</span>
+        <div class="interact-meta">
+          <div class="interact-name" id="interact-text">Tương tác</div>
+          <div class="interact-sub" id="interact-sub">Bấm để mở</div>
+        </div>
+      </button>
+
+      <div id="car-cluster" class="car-cluster glass-luxe">
+        <div class="car-speed-box">
+          <span class="car-speed-val" id="car-speed">0</span>
+          <span class="car-speed-unit">km/h</span>
+        </div>
+        <div class="divider-v"></div>
+        <div class="car-stat">
+          <span class="car-stat-k">Nhiên liệu</span>
+          <div class="fuel-track"><div class="fuel-fill" id="car-fuel-bar"></div></div>
+          <span class="car-stat-v" id="car-fuel">88%</span>
+        </div>
+        <div class="divider-v"></div>
+        <button class="dock-btn glass-hud" id="btn-headlight" title="Bật/tắt đèn pha (L)">💡 Đèn</button>
+        <button class="dock-btn glass-hud" id="btn-exit-car">Xuống xe (F)</button>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Smartphone & Life Dock -->
+    <div id="bottom-right">
+      <button class="app-pill glass-luxe primary-pill" id="btn-phone" title="Mở Điện thoại Bình Minh (P)">
+        📱 Điện thoại
+      </button>
+      <button class="app-pill glass-hud" id="btn-bag">🎒 Túi đồ</button>
+      <button class="app-pill glass-hud" id="btn-help">⌨️ Phím</button>
+    </div>
+  </div>
+
+  <!-- Photo Mode Exit Pill -->
+  <button id="photo-exit" class="dock-btn glass-luxe hidden">Hiện giao diện (H)</button>
+
+  <!-- Unified Luxury Modal Backdrop (Buildings, NPC, Bag, Smartphone) -->
+  <div id="modal-backdrop" role="dialog" aria-modal="true">
+    <div id="modal-shell" class="modal-shell glass-luxe">
+      <div class="modal-head">
+        <div>
+          <div class="modal-kicker" id="modal-kicker">BÌNH MINH VALLEY</div>
+          <h2 class="modal-title" id="modal-title">Tiêu đề</h2>
+          <p class="modal-sub" id="modal-sub">Mô tả</p>
+        </div>
+        <button class="modal-close" id="modal-close" aria-label="Đóng">×</button>
+      </div>
+      <div id="modal-tabs" class="modal-tabs hidden"></div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
